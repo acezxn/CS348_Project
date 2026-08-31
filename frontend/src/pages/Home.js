@@ -1,5 +1,6 @@
 import { Text } from "@chakra-ui/react"
 import { useState, useEffect } from "react";
+import { Navbar } from "../components/Navbar";
 
 export const Home = () => {
     const [message, setMessage] = useState("");
@@ -16,6 +17,7 @@ export const Home = () => {
 
     return (
         <>
+            <Navbar />
             <Text>{message}</Text>
         </>
     )
