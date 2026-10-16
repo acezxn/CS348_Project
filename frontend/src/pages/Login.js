@@ -4,10 +4,10 @@ import useCookie from "react-use-cookie";
 import { Box, Button, Field, Heading, Input, Link, Stack, Text } from "@chakra-ui/react";
 import { Navbar } from "../components/Navbar";
 
-export const Register = () => {
+export const Login = () => {
     const navigate = useNavigate();
     const [, setUserToken] = useCookie('user_token', '');
-    const [form, setForm] = useState({ username: "", password: "", confirmPassword: "" });
+    const [form, setForm] = useState({ username: "", password: "" });
     const [fieldErrors, setFieldErrors] = useState({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -21,15 +21,10 @@ export const Register = () => {
     const handleSubmit = async (event) => {
         event.preventDefault();
         setFormError("");
-
-        if (form.password !== form.confirmPassword) {
-            setFieldErrors({ confirmPassword: "Passwords do not match" });
-            return;
-        }
-
         setSubmitting(true);
+        
         try {
-            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/signup/`, {
+            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/login/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -48,7 +43,7 @@ export const Register = () => {
                     }
                     setFieldErrors(errors);
                 } else {
-                    setFormError(data.detail || "Signup failed");
+                    setFormError(data.detail || "Login failed");
                 }
                 return;
             }
@@ -64,15 +59,14 @@ export const Register = () => {
 
     const fields = [
         { name: "username", label: "Username", type: "text", autoComplete: "username" },
-        { name: "password", label: "Password", type: "password", autoComplete: "new-password", helper: "At least 8 characters" },
-        { name: "confirmPassword", label: "Confirm password", type: "password", autoComplete: "new-password" },
+        { name: "password", label: "Password", type: "password", autoComplete: "password", helper: "At least 8 characters" },
     ];
 
     return (
         <>
             <Navbar />
             <Box maxWidth="sm" marginX="auto" marginTop="10" padding="4">
-                <Heading marginBottom="6">Create an account</Heading>
+                <Heading marginBottom="6">Log in</Heading>
                 <form onSubmit={handleSubmit}>
                     <Stack gap="4">
                         {fields.map(({ name, label, type, autoComplete, helper }) => (
@@ -90,9 +84,9 @@ export const Register = () => {
                             </Field.Root>
                         ))}
                         {formError && <Text color="red.500">{formError}</Text>}
-                        <Button type="submit" loading={submitting}>Sign up</Button>
+                        <Button type="submit" loading={submitting}>Log in</Button>
                         <Text>
-                            Already have an account? <Link href="/login">Log in</Link>
+                            Don't have an account? <Link href="/signup">Sign up</Link>
                         </Text>
                     </Stack>
                 </form>

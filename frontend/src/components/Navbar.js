@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import useCookie from "react-use-cookie";
 import { jwtDecode } from "jwt-decode";
 import { Box, Menu, Text, Link } from "@chakra-ui/react";
 
 export const Navbar = () => {
+    const navigate = useNavigate();
     const [username, setUsername] = useState("");
     const [userToken, setUserToken, removeUserToken] = useCookie('user_token', '');
+
+    const onLogout = () => {
+        removeUserToken();
+    }
     
     useEffect(() => {
         if (!userToken) return;
@@ -30,13 +36,13 @@ export const Navbar = () => {
                             <>
                                 <Text>{username}</Text>
                                 <Text as="span"> | </Text>
-                                <Link href="/logout" onClick={() => removeUserToken()}>Logout</Link>
+                                <Link href="/" onClick={onLogout}>Logout</Link>
                             </>
                         ) : (
                             <>
                                 <Link href="/login">Login</Link>
                                 <Text as="span"> | </Text>
-                                <Link href="/register">Register</Link>
+                                <Link href="/signup">Sign Up</Link>
                             </>
                         )
                     }
