@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from api.auth.security import get_current_user
 from api.auth.schemas.objects_data import User
-from api.groups.schemas.objects_data import Group
+from api.groups.schemas.objects_data import Group, GroupMembership
 from api.groups.schemas.requests_data import CreateGroupRequest
 from db.engine import get_session
 
@@ -30,10 +30,16 @@ def create_group(
         description=data.description,
         idea_title=data.idea_title,
         idea_description=data.idea_description,
+        owner_user_id=_current_user.id,
         created_at=datetime.now(timezone.utc).isoformat(),
         total_spots=data.total_spots,
         accepting_joins=data.accepting_joins,
     )
+    session.add(group)
+    session.commit()
+    session.refresh(group)
+    session.add(GroupMembership(group_id=group.id, user_id=_current_user.id))
+    group.enrolled_count = 1
     session.add(group)
     session.commit()
     session.refresh(group)

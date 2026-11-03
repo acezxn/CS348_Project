@@ -8,6 +8,14 @@ class CreateGroupRequest(BaseModel):
     idea_description: str = Field(min_length=3, max_length=512)
     total_spots: int = Field(gt=0)
     accepting_joins: bool = Field(default=True)
+
+class UpdateGroupRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=3, max_length=64)
+    description: str | None = Field(default=None, max_length=512)
+    idea_title: str | None = Field(default=None, min_length=3, max_length=128)
+    idea_description: str | None = Field(default=None, min_length=3, max_length=512)
+    total_spots: int | None = Field(default=None, gt=0)
+    accepting_joins: bool | None = Field(default=None)
     
 class ListGroupsRequest(BaseModel):
     max_results: int = Field(gt=0, default=10)

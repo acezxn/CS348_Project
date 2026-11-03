@@ -2,6 +2,7 @@ import { Box, Button, Checkbox, Dialog, Field, Icon, Input, Menu, NativeSelect, 
 import { CgClose } from "react-icons/cg";
 import { FiFilter } from "react-icons/fi"
 import { useState, useEffect } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import useCookie from "react-use-cookie";
 import { Navbar } from "../components/Navbar";
 
@@ -188,7 +189,11 @@ export const Home = () => {
                             borderBottomWidth="1px"
                         >
                             <Stack gap="1" minW="0">
-                                <Text fontSize="lg" fontWeight="semibold">{group.name}</Text>
+                                <Text fontSize="lg" fontWeight="semibold">
+                                    <RouterLink to={`/groups/${group.id}`} style={{ color: "inherit", textDecoration: "none" }}>
+                                        {group.name}
+                                    </RouterLink>
+                                </Text>
                                 <Text fontSize="sm" fontWeight="medium">{group.idea_title || "Untitled idea"}</Text>
                             </Stack>
                             <Box
