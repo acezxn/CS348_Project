@@ -71,6 +71,7 @@ export const GroupDetail = () => {
                 idea_description: group.idea_description,
                 total_spots: group.total_spots,
                 accepting_joins: group.accepting_joins,
+                tags: (group.categories || []).join(", "),
             });
         }
     }, [group]);
@@ -108,14 +109,18 @@ export const GroupDetail = () => {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${userToken}`,
                 },
-                body: JSON.stringify({ ...settings, total_spots: Number(settings.total_spots) }),
+                body: JSON.stringify({
+                    ...settings,
+                    total_spots: Number(settings.total_spots),
+                    tags: [...new Set(settings.tags.split(",").map((tag) => tag.trim()).filter(Boolean))],
+                }),
             });
             const data = await response.json();
             if (!response.ok) {
                 setSettingsMessage(data.detail || "Unable to save group settings");
                 return;
             }
-            setGroup((currentGroup) => ({ ...currentGroup, ...data }));
+            await fetchGroup();
             setSettingsMessage("Settings saved.");
         } catch (fetchError) {
             setSettingsMessage("Could not reach the server");
@@ -179,6 +184,12 @@ export const GroupDetail = () => {
                                 <Text fontWeight="semibold">{group.idea_title}</Text>
                                 <Text>{group.idea_description}</Text>
                             </Box>
+                            {group.categories?.length > 0 && (
+                                <Box>
+                                    <Text fontSize="sm" fontWeight="semibold" color="fg.muted">Categories</Text>
+                                    <Text>{group.categories.join(", ")}</Text>
+                                </Box>
+                            )}
                         </Stack>
 
                         {group.is_member ? (
@@ -242,6 +253,15 @@ export const GroupDetail = () => {
                                                             value={settings.total_spots}
                                                             onChange={(event) => setSettings({ ...settings, total_spots: event.target.value })}
                                                         />
+                                                    </Field.Root>
+                                                    <Field.Root>
+                                                        <Field.Label>Categories</Field.Label>
+                                                        <Input
+                                                            value={settings.tags}
+                                                            onChange={(event) => setSettings({ ...settings, tags: event.target.value })}
+                                                            placeholder="Separate categories with commas"
+                                                        />
+                                                        <Field.HelperText>Separate multiple categories with commas.</Field.HelperText>
                                                     </Field.Root>
                                                     <Checkbox.Root
                                                         checked={settings.accepting_joins}

@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from api.auth.schemas.objects_data import User
-from api.auth.security import get_current_user, get_optional_current_user
-from api.groups.schemas.objects_data import Group, GroupMembership, JoinRequests
-from api.groups.schemas.requests_data import UpdateGroupRequest
+from api.auth.security import get_optional_current_user
+from api.groups.schemas.objects_data import Group, GroupCategory, GroupMembership, JoinRequests
+from api.shared_objects_data import Tag
 from db.engine import get_session
 
 router = APIRouter(tags=["Group details"])
@@ -44,6 +44,14 @@ def get_group_detail(
             )
         ).first() is not None
 
+    group_categories = session.exec(
+        select(Tag)
+        .join(GroupCategory)
+        .where(GroupCategory.tag_id == Tag.id)
+        .where(GroupCategory.group_id == group_id)
+        .where(Tag.type == "group_category")
+    ).all()
+
     return {
         "id": group.id,
         "name": group.name,
@@ -59,4 +67,5 @@ def get_group_detail(
         "members": members,
         "is_member": is_member,
         "has_pending_request": has_pending_request,
+        "categories": [tag.name for tag in group_categories]
     }

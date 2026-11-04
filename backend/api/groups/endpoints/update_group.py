@@ -3,8 +3,9 @@ from sqlmodel import Session, select
 
 from api.auth.schemas.objects_data import User
 from api.auth.security import get_current_user, get_optional_current_user
-from api.groups.schemas.objects_data import Group, GroupMembership, JoinRequests
+from api.groups.schemas.objects_data import Group, GroupCategory, GroupMembership, JoinRequests
 from api.groups.schemas.requests_data import UpdateGroupRequest
+from api.shared_objects_data import Tag
 from db.engine import get_session
 
 router = APIRouter(tags=["Group details"])
@@ -41,9 +42,56 @@ def update_group(
             detail="Total spots cannot be less than the current enrolled count",
         )
 
-    for field, value in updates.items():
-        setattr(group, field, value)
-    session.add(group)
-    session.commit()
-    session.refresh(group)
-    return group
+    # Load tag names if provided
+    category_names = None
+    if "tags" in updates:
+        category_names = {}
+        for submitted_tag in updates.pop("tags") or []:
+            tag_name = submitted_tag.strip()
+            if tag_name:
+                category_names.setdefault(tag_name.casefold(), tag_name)
+
+    try:
+        for field, value in updates.items():
+            setattr(group, field, value)
+
+        if category_names is not None:
+            # Deletes all existing links
+            existing_links = session.exec(
+                select(GroupCategory).where(GroupCategory.group_id == group_id)
+            ).all()
+            
+            for link in existing_links:
+                session.delete(link)
+            session.flush()
+
+            # Add new links for the provided tags
+            for tag_name in category_names.values():
+                tag = session.exec(
+                    select(Tag).where(Tag.name == tag_name, Tag.type == "group_category")
+                ).first()
+                if tag is None:
+                    tag = Tag(name=tag_name, type="group_category")
+                    session.add(tag)
+                    session.flush()
+                session.add(GroupCategory(group_id=group_id, tag_id=tag.id))
+
+            session.flush()
+            
+            # Delete orphaned tags that are no longer linked to any group categories
+            orphaned_tags = session.exec(
+                select(Tag)
+                .where(Tag.type == "group_category")
+                .where(~Tag.id.in_(select(GroupCategory.tag_id)))
+            ).all()
+            
+            for tag in orphaned_tags:
+                session.delete(tag)
+
+        session.add(group)
+        session.commit()
+        session.refresh(group)
+        return group
+    except Exception:
+        session.rollback()
+        raise

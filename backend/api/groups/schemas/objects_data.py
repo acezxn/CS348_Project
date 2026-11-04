@@ -24,3 +24,10 @@ class GroupMembership(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     group_id: int = Field(foreign_key="group.id", index=True)
     user_id: int = Field(foreign_key="user.id", index=True)
+    
+class GroupCategory(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("group_id", "tag_id"),)
+    
+    id: int | None = Field(default=None, primary_key=True)
+    group_id: int = Field(foreign_key="group.id")
+    tag_id: int = Field(foreign_key="tag.id")

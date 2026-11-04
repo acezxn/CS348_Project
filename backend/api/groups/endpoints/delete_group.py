@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from api.auth.schemas.objects_data import User
-from api.auth.security import get_current_user, get_optional_current_user
-from api.groups.schemas.objects_data import Group, GroupMembership, JoinRequests
-from api.groups.schemas.requests_data import UpdateGroupRequest
+from api.auth.security import get_current_user
+from api.groups.schemas.objects_data import Group, GroupMembership, JoinRequests, GroupCategory
+from api.shared_objects_data import Tag
 from db.engine import get_session
 
 router = APIRouter(tags=["Group details"])
@@ -21,10 +21,18 @@ def delete_group(
     if group.owner_user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the group owner can delete this group")
 
-    for model in (GroupMembership, JoinRequests):
+    for model in (GroupMembership, JoinRequests, GroupCategory):
         related_rows = session.exec(select(model).where(model.group_id == group_id)).all()
         for row in related_rows:
             session.delete(row)
 
     session.delete(group)
+    session.flush()
+
+    orphaned_tags = session.exec(
+        select(Tag).where(Tag.type == "group_category")
+        .where(~Tag.id.in_(select(GroupCategory.tag_id)))
+    ).all()
+    for tag in orphaned_tags:
+        session.delete(tag)
     session.commit()
