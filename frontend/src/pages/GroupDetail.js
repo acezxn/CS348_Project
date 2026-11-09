@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import useCookie from "react-use-cookie";
 import {
@@ -10,6 +10,7 @@ import {
     Field,
     Heading,
     Icon,
+    IconButton,
     Input,
     Skeleton,
     Stack,
@@ -18,6 +19,7 @@ import {
     Textarea,
 } from "@chakra-ui/react";
 import { CgClose } from "react-icons/cg";
+import { FiCheck } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 
@@ -29,6 +31,10 @@ export const GroupDetail = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [membersOpen, setMembersOpen] = useState(false);
+    const [joinRequests, setJoinRequests] = useState([]);
+    const [joinRequestOpen, setJoinRequestOpen] = useState(false);
+    const [joinRequestError, setJoinRequestError] = useState("");
+    const [updatingRequestId, setUpdatingRequestId] = useState(null);
     const [requesting, setRequesting] = useState(false);
     const [requestMessage, setRequestMessage] = useState("");
     const [settings, setSettings] = useState(null);
@@ -58,9 +64,32 @@ export const GroupDetail = () => {
         }
     };
 
+    const fetchJoinRequests = useCallback(async () => {
+        setJoinRequestError("");
+        try {
+            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/groups/${groupId}/join-requests`, {
+                headers: userToken ? { Authorization: `Bearer ${userToken}` } : {},
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                setJoinRequestError(data.detail || "Unable to list join requests");
+                setJoinRequests([]);
+                return;
+            }
+            setJoinRequests(Array.isArray(data) ? data : []);
+        } catch (fetchError) {
+            setJoinRequestError("Could not reach the server");
+        }
+    }, [groupId, userToken]);
+
     useEffect(() => {
         fetchGroup();
     }, [groupId, userToken]);
+
+    useEffect(() => {
+        if (group?.is_owner) fetchJoinRequests();
+        else setJoinRequests([]);
+    }, [group?.is_owner, fetchJoinRequests]);
 
     useEffect(() => {
         if (group) {
@@ -95,6 +124,32 @@ export const GroupDetail = () => {
             setRequestMessage("Could not reach the server");
         } finally {
             setRequesting(false);
+        }
+    };
+
+    const handleJoinRequest = async (request, accept) => {
+        setUpdatingRequestId(request.id);
+        setJoinRequestError("");
+        try {
+            const query = new URLSearchParams({ accept: String(accept) });
+            const response = await fetch(
+                `${process.env.REACT_APP_BACKEND_URL}/api/groups/${groupId}/join-requests/${request.id}/close?${query}`,
+                {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${userToken}` },
+                }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                setJoinRequestError(data.detail || "Unable to update join request");
+                return;
+            }
+            setJoinRequests((requests) => requests.filter((item) => item.id !== request.id));
+            if (accept) await fetchGroup();
+        } catch (fetchError) {
+            setJoinRequestError("Could not reach the server");
+        } finally {
+            setUpdatingRequestId(null);
         }
     };
 
@@ -169,9 +224,16 @@ export const GroupDetail = () => {
                     <Stack gap="6">
                         <Box display="flex" flexWrap="wrap" alignItems="center" justifyContent="space-between" gap="3">
                             <Heading size="xl">{group.name}</Heading>
-                            <Button variant="outline" onClick={() => setMembersOpen(true)}>
-                                Members ({group.members.length})
-                            </Button>
+                            <Box>
+                                <Button variant="outline" onClick={() => setMembersOpen(true)}>
+                                    Members ({group.members.length})
+                                </Button>
+                                {group.is_owner && (
+                                    <Button variant="outline" onClick={() => setJoinRequestOpen(true)}>
+                                        Join Requests ({joinRequests.length})
+                                    </Button>
+                                )}
+                            </Box>
                         </Box>
 
                         <Stack gap="4" borderBottomWidth="1px" paddingBottom="6">
@@ -323,6 +385,59 @@ export const GroupDetail = () => {
                                     <Box key={member.id} display="flex" alignItems="center" justifyContent="space-between" gap="3">
                                         <Text>{member.username}</Text>
                                         {member.is_owner && <Badge colorPalette="purple">Owner</Badge>}
+                                    </Box>
+                                ))}
+                            </Stack>
+                        </Dialog.Body>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Dialog.Root>
+
+            <Dialog.Root open={joinRequestOpen} onOpenChange={(event) => setJoinRequestOpen(event.open)}>
+                <Dialog.Backdrop />
+                <Dialog.Positioner>
+                    <Dialog.Content>
+                        <Dialog.Header>Join Requests</Dialog.Header>
+                        <Dialog.CloseTrigger asChild>
+                            <Button variant="ghost" aria-label="Close join requests dialog">
+                                <Icon><CgClose /></Icon>
+                            </Button>
+                        </Dialog.CloseTrigger>
+                        <Dialog.Body>
+                            <Stack gap="3">
+                                {joinRequestError && <Text role="alert" color="red.500">{joinRequestError}</Text>}
+                                {joinRequests.length === 0 && !joinRequestError && (
+                                    <Text color="fg.muted">No pending join requests.</Text>
+                                )}
+                                {joinRequests.map((request) => (
+                                    <Box key={request.id} display="flex" alignItems="center" justifyContent="space-between" gap="3">
+                                        <Text>{request.username}</Text>
+                                        <Box display="flex" alignItems="center" gap="2">
+                                            <IconButton
+                                                aria-label={`Accept ${request.username}'s join request`}
+                                                title="Accept request"
+                                                colorPalette="green"
+                                                variant="outline"
+                                                rounded="full"
+                                                onClick={() => handleJoinRequest(request, true)}
+                                                loading={updatingRequestId === request.id}
+                                                disabled={updatingRequestId !== null}
+                                            >
+                                                <FiCheck aria-hidden="true" />
+                                            </IconButton>
+                                            <IconButton
+                                                aria-label={`Reject ${request.username}'s join request`}
+                                                title="Reject request"
+                                                colorPalette="red"
+                                                variant="outline"
+                                                rounded="full"
+                                                onClick={() => handleJoinRequest(request, false)}
+                                                loading={updatingRequestId === request.id}
+                                                disabled={updatingRequestId !== null}
+                                            >
+                                                <CgClose aria-hidden="true" />
+                                            </IconButton>
+                                        </Box>
                                     </Box>
                                 ))}
                             </Stack>
