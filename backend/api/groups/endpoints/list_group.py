@@ -20,7 +20,7 @@ def list_groups(
 ):
     query = select(Group)
     
-    # Apply the filter rule
+    # Apply the filter rule (whether name or idea title contains a substring)
     if request.filter_by and request.filter_value:
         filter_column = getattr(Group, request.filter_by)
         query = query.where(filter_column.contains(request.filter_value))

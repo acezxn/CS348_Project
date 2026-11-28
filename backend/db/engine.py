@@ -16,7 +16,11 @@ database_url = URL.create(
 	database=os.getenv("MYSQL_DATABASE", "cs348_project"),
 )
 
-engine = create_engine(database_url, pool_pre_ping=True)
+engine = create_engine(
+    database_url,
+    pool_pre_ping=True,
+	isolation_level="READ COMMITTED"
+)
 
 def get_session():
 	with Session(engine) as session:

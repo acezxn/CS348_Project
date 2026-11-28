@@ -26,6 +26,7 @@ def delete_group(
         for row in related_rows:
             session.delete(row)
 
+    session.flush()
     session.delete(group)
     session.flush()
 

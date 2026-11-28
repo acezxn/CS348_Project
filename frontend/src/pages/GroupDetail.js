@@ -22,6 +22,8 @@ import { CgClose } from "react-icons/cg";
 import { FiCheck } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
+import { CreateForumModal } from "../components/CreateForumModal";
+import { ForumCard } from "../components/ForumCard";
 
 export const GroupDetail = () => {
     const { group_id: groupId } = useParams();
@@ -30,6 +32,9 @@ export const GroupDetail = () => {
     const [group, setGroup] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [forums, setForums] = useState([]);
+    const [forumError, setForumError] = useState("");
+    const [createForumOpen, setCreateForumOpen] = useState(false);
     const [membersOpen, setMembersOpen] = useState(false);
     const [joinRequests, setJoinRequests] = useState([]);
     const [joinRequestOpen, setJoinRequestOpen] = useState(false);
@@ -82,9 +87,29 @@ export const GroupDetail = () => {
         }
     }, [groupId, userToken]);
 
+    const fetchForums = useCallback(async () => {
+        setForumError("");
+        try {
+            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/forums/list/`, {
+                headers: userToken ? { Authorization: `Bearer ${userToken}` } : {},
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                setForumError(data.detail || "Unable to list forums");
+                setForums([]);
+                return;
+            }
+            setForums(Array.isArray(data) ? data : []);
+        } catch (fetchError) {
+            setForumError("Could not reach the server");
+        }
+    }, [userToken]);
+
+
     useEffect(() => {
         fetchGroup();
-    }, [groupId, userToken]);
+        fetchForums();
+    }, [fetchForums, groupId, userToken]);
 
     useEffect(() => {
         if (group?.is_owner) fetchJoinRequests();
@@ -261,11 +286,35 @@ export const GroupDetail = () => {
                                     {group.is_owner && <Tabs.Trigger value="settings">Settings</Tabs.Trigger>}
                                 </Tabs.List>
                                 <Tabs.Content value="forums">
-                                    <Stack gap="3" paddingY="5">
-                                        <Skeleton height="8" />
-                                        <Skeleton height="20" />
-                                        <Skeleton height="20" />
-                                    </Stack>
+                                    {
+                                        loading ? (
+                                            <Stack gap="3" paddingY="5">
+                                                <Skeleton height="8" />
+                                                <Skeleton height="20" />
+                                                <Skeleton height="20" />
+                                            </Stack>
+                                        ) : (
+                                            <>
+                                                <Box display="flex" alignItems="center" justifyContent="space-between" gap="3" paddingY="5">
+                                                    <Heading size="md">Forums</Heading>
+                                                    <Button variant="outline" colorPalette="purple" onClick={() => setCreateForumOpen(true)}>
+                                                        Create forum
+                                                    </Button>
+                                                </Box>
+                                                {
+                                                    forumError ? (
+                                                        <Text role="alert" color="red.500">{forumError}</Text>
+                                                    ) : forums.length === 0 ? (
+                                                        <Text>No forums available</Text>
+                                                    ) : (
+                                                        forums.map((forum) => (
+                                                            <ForumCard key={forum.id} id={forum.id} />
+                                                        ))
+                                                    )
+                                                }
+                                            </>
+                                        )
+                                    }
                                 </Tabs.Content>
                                 {group.is_owner && settings && (
                                     <Tabs.Content value="settings">
@@ -368,6 +417,13 @@ export const GroupDetail = () => {
                     </Stack>
                 )}
             </Box>
+
+            <CreateForumModal
+                open={createForumOpen}
+                onOpenChange={setCreateForumOpen}
+                userToken={userToken}
+                onCreated={fetchForums}
+            />
 
             <Dialog.Root open={membersOpen} onOpenChange={(event) => setMembersOpen(event.open)}>
                 <Dialog.Backdrop />

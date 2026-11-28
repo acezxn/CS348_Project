@@ -24,18 +24,24 @@ def update_group(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the group owner can edit settings")
 
     updates = data.model_dump(exclude_unset=True)
+    
+    # Check if any of the required fields are null
     non_nullable_fields = {"name", "idea_title", "idea_description", "total_spots", "accepting_joins"}
     if any(field in updates and updates[field] is None for field in non_nullable_fields):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Required group settings cannot be null",
         )
+        
+    # Check whether name is already taken
     if "name" in updates:
         existing_group = session.exec(
             select(Group).where(Group.name == updates["name"], Group.id != group_id)
         ).first()
         if existing_group is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Group name is already taken")
+    
+    # Check if the updated total spot is less than enrolled count
     if "total_spots" in updates and updates["total_spots"] < group.enrolled_count:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -52,6 +58,7 @@ def update_group(
                 category_names.setdefault(tag_name.casefold(), tag_name)
 
     try:
+        # Update field and value from read request
         for field, value in updates.items():
             setattr(group, field, value)
 

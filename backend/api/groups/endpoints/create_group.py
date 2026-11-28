@@ -27,6 +27,7 @@ def create_group(
     if existing_group:
         raise HTTPException(status.HTTP_409_CONFLICT, "Group name is already taken")
 
+    # Retrieve tags from request
     categories = {}
     for submitted_tag in data.tags:
         tag_name = submitted_tag.strip()
@@ -49,6 +50,7 @@ def create_group(
         session.add(group)
         session.flush()
 
+        # Creates tags and link them to groups
         for tag_name in categories.values():
             tag = session.exec(
                 select(Tag).where(Tag.name == tag_name, Tag.type == "group_category")
@@ -60,6 +62,7 @@ def create_group(
 
             session.add(GroupCategory(group_id=group.id, tag_id=tag.id))
 
+        # Creates the owner's membership
         session.add(GroupMembership(group_id=group.id, user_id=_current_user.id))
         session.commit()
         session.refresh(group)
