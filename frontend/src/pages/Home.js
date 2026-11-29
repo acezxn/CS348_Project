@@ -5,6 +5,7 @@ import { Link as RouterLink } from "react-router-dom";
 import useCookie from "react-use-cookie";
 import { Navbar } from "../components/Navbar";
 import { CreateGroupModal } from "../components/CreateGroupModal";
+import { GroupCategoriesCloud } from "../components/GroupCategoriesCloud";
 
 export const Home = () => {
     const [userToken] = useCookie('user_token', '');
@@ -20,6 +21,7 @@ export const Home = () => {
     const [categoryQuery, setCategoryQuery] = useState("");
     const [categorySuggestions, setCategorySuggestions] = useState([]);
     const [modalOpen, setModalOpen] = useState(false);
+    const [categoriesVersion, setCategoriesVersion] = useState(0);
 
     // Fetch group list with filters applied
     const fetchGroups = async () => {
@@ -104,6 +106,16 @@ export const Home = () => {
         <>
             <Navbar />
             <Box maxW="6xl" marginX="auto" paddingX={{ base: "4", md: "6" }} paddingY="6">
+                <GroupCategoriesCloud
+                    selectedCategories={groupCategories}
+                    refreshKey={categoriesVersion}
+                    onSelectCategory={(category) => {
+                        setGroupCategories((selected) => selected.length === 1 && selected[0] === category ? [] : [category]);
+                        setCurrentPage(1);
+                        setOrderBy("enrolled_count");
+                        setOrderDirection("desc");
+                    }}
+                />
                 <Box display="flex" alignItems="center" justifyContent="space-between" marginBottom="5">
                     <Text fontSize="2xl" fontWeight="semibold">Trending Groups</Text>
                     <Box display="flex" alignItems="center" gap="2">
@@ -305,7 +317,10 @@ export const Home = () => {
                 open={modalOpen}
                 onOpenChange={setModalOpen}
                 userToken={userToken}
-                onCreated={fetchGroups}
+                onCreated={() => {
+                    fetchGroups();
+                    setCategoriesVersion((version) => version + 1);
+                }}
             />
         </>
     )
