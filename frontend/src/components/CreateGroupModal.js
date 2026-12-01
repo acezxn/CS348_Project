@@ -85,7 +85,25 @@ export const CreateGroupModal = ({ open, onOpenChange, userToken, onCreated }) =
             });
             const data = await response.json();
             if (!response.ok) {
-                alert(data.detail || "Failed to create group");
+                if (typeof data.detail === "string") {
+                    alert(data.detail || "Failed to create group");
+                }
+                else if (Array.isArray(data.detail)) {
+                    alert(
+                        data.detail
+                            .map((error) => {
+                                const field = Array.isArray(error.loc)
+                                    ? error.loc.filter((part) => typeof part === "string").join(".")
+                                    : "";
+                                return field ? `${field}: ${error.msg}` : error.msg;
+                            })
+                            .filter(Boolean)
+                            .join("; ") || "Failed to create group"
+                    );
+                }
+                else {
+                    alert("Failed to create group");
+                }
                 return;
             }
 

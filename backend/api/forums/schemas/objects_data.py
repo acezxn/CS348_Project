@@ -3,10 +3,11 @@ from sqlmodel import SQLModel, Field
 
 class Forum(SQLModel, table=True):
     __table_args__ = (
-        Index("ix_created_at", "created_at", mysql_using="BTREE"),
+        Index("ix_created_at", "created_at", mysql_using="btree"),
     )
     
     id: int | None = Field(default=None, primary_key=True)
+    group_id: int = Field(foreign_key="group.id")
     title: str = Field(index=True, unique=True)
     description: str | None = Field(default=None)
     author_user_id: int = Field(foreign_key="user.id")
@@ -14,7 +15,7 @@ class Forum(SQLModel, table=True):
 
 class ForumComment(SQLModel, table=True):
     __table_args__ = (
-        Index("ix_created_at", "created_at", mysql_using="BTREE"),
+        Index("ix_created_at", "created_at", mysql_using="btree"),
     )
     
     id: int | None = Field(default=None, primary_key=True)

@@ -25,6 +25,22 @@ import { Navbar } from "../components/Navbar";
 import { CreateForumModal } from "../components/CreateForumModal";
 import { ForumCard } from "../components/ForumCard";
 
+const getErrorMessage = (data, fallback) => {
+    if (typeof data?.detail === "string") return data.detail;
+    if (Array.isArray(data?.detail)) {
+        return data.detail
+            .map((error) => {
+                const field = Array.isArray(error.loc)
+                    ? error.loc.filter((part) => typeof part === "string").join(".")
+                    : "";
+                return field ? `${field}: ${error.msg}` : error.msg;
+            })
+            .filter(Boolean)
+            .join("; ") || fallback;
+    }
+    return fallback;
+};
+
 export const GroupDetail = () => {
     const { group_id: groupId } = useParams();
     const navigate = useNavigate();
@@ -57,7 +73,7 @@ export const GroupDetail = () => {
             });
             const data = await response.json();
             if (!response.ok) {
-                setError(data.detail || "Unable to load this group");
+                setError(getErrorMessage(data, "Unable to load this group"));
                 setGroup(null);
                 return;
             }
@@ -77,7 +93,7 @@ export const GroupDetail = () => {
             });
             const data = await response.json();
             if (!response.ok) {
-                setJoinRequestError(data.detail || "Unable to list join requests");
+                setJoinRequestError(getErrorMessage(data, "Unable to list join requests"));
                 setJoinRequests([]);
                 return;
             }
@@ -90,12 +106,12 @@ export const GroupDetail = () => {
     const fetchForums = useCallback(async () => {
         setForumError("");
         try {
-            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/forums/list/`, {
+            const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/forums/list/?group_id=${encodeURIComponent(groupId)}`, {
                 headers: userToken ? { Authorization: `Bearer ${userToken}` } : {},
             });
             const data = await response.json();
             if (!response.ok) {
-                setForumError(data.detail || "Unable to list forums");
+                setForumError(getErrorMessage(data, "Unable to list forums"));
                 setForums([]);
                 return;
             }
@@ -140,7 +156,7 @@ export const GroupDetail = () => {
             });
             const data = await response.json();
             if (!response.ok) {
-                setRequestMessage(data.detail || "Unable to send join request");
+                setRequestMessage(getErrorMessage(data, "Unable to send join request"));
                 return;
             }
             await fetchGroup();
@@ -166,7 +182,7 @@ export const GroupDetail = () => {
             );
             const data = await response.json();
             if (!response.ok) {
-                setJoinRequestError(data.detail || "Unable to update join request");
+                setJoinRequestError(getErrorMessage(data, "Unable to update join request"));
                 return;
             }
             setJoinRequests((requests) => requests.filter((item) => item.id !== request.id));
@@ -197,7 +213,7 @@ export const GroupDetail = () => {
             });
             const data = await response.json();
             if (!response.ok) {
-                setSettingsMessage(data.detail || "Unable to save group settings");
+                setSettingsMessage(getErrorMessage(data, "Unable to save group settings"));
                 return;
             }
             await fetchGroup();
@@ -219,7 +235,7 @@ export const GroupDetail = () => {
             });
             if (!response.ok) {
                 const data = await response.json();
-                setSettingsMessage(data.detail || "Unable to delete group");
+                setSettingsMessage(getErrorMessage(data, "Unable to delete group"));
                 return;
             }
             navigate("/");
@@ -308,7 +324,7 @@ export const GroupDetail = () => {
                                                         <Text>No forums available</Text>
                                                     ) : (
                                                         forums.map((forum) => (
-                                                            <ForumCard key={forum.id} id={forum.id} />
+                                                            <ForumCard key={forum.id} id={forum.id} groupId={group.id} />
                                                         ))
                                                     )
                                                 }
@@ -420,6 +436,7 @@ export const GroupDetail = () => {
 
             <CreateForumModal
                 open={createForumOpen}
+                groupId={groupId}
                 onOpenChange={setCreateForumOpen}
                 userToken={userToken}
                 onCreated={fetchForums}

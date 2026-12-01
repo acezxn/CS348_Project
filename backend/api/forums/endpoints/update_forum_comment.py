@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session
+
+from api.auth.schemas.objects_data import User
 from api.auth.security import get_current_user
+from api.forums.access import require_group_member
 from api.forums.schemas.objects_data import Forum, ForumComment
 from api.forums.schemas.requests_data import UpdateForumCommentRequest
 from db.engine import get_session
@@ -13,28 +16,24 @@ def update_forum_comment(
     forum_comment_id: int,
     data: UpdateForumCommentRequest,
     session: Session = Depends(get_session),
-    _current_user: str = Depends(get_current_user)    
+    current_user: User = Depends(get_current_user),
 ):
-    statement = select(Forum).where(Forum.id == forum_id)
-    forum = session.exec(statement).first()
-    
-    if not forum:
-        raise HTTPException(status_code=404, detail="Forum not found")
-    
-    statement = select(ForumComment).where(ForumComment.id == forum_comment_id)
-    forum_comment = session.exec(statement).first()
-    if not forum_comment:
-        raise HTTPException(status_code=404, detail="Forum comment not found")
-    
-    if forum_comment.forum_id != forum_id:
-        raise HTTPException(status_code=400, detail="Forum comment does not belong to the specified forum")
-    
-    if forum_comment.author_user_id != _current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to update this forum comment")
+    forum = session.get(Forum, forum_id)
+    if forum is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Forum not found")
 
-    forum_comment.message = data.message
-    
-    session.add(forum_comment)
+    require_group_member(session, current_user, forum.group_id)
+
+    comment = session.get(ForumComment, forum_comment_id)
+    if comment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Forum comment not found")
+    if comment.forum_id != forum_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Forum comment does not belong to the specified forum")
+    if comment.author_user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this forum comment")
+
+    comment.message = data.message.strip()
+    session.add(comment)
     session.commit()
-    session.refresh(forum_comment)
-    return forum_comment
+    session.refresh(comment)
+    return comment

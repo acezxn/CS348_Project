@@ -1,22 +1,24 @@
 from pydantic import BaseModel, Field
 
 class CreateForumRequest(BaseModel):
-    title: str = Field(..., description="Title of the forum")
-    description: str = Field(..., description="Description of the forum")
+    group_id: int = Field(..., gt=0, description="ID of the target group")
+    title: str = Field(..., min_length=1, max_length=200, description="Title of the forum")
+    description: str = Field(..., min_length=1, max_length=5000, description="Description of the forum")
     
 class CreateForumCommentRequest(BaseModel):
-    message: str = Field(..., description="Message of the comment")
-    forum_id: int = Field(..., description="ID of the forum the comment belongs to")
+    message: str = Field(..., min_length=1, max_length=5000, description="Message of the comment")
+    forum_id: int = Field(..., gt=0, description="ID of the forum the comment belongs to")
     
 class UpdateForumRequest(BaseModel):
-    title: str = Field(..., description="Title of the forum")
-    description: str = Field(..., description="Description of the forum")
+    group_id: int = Field(..., gt=0, description="ID of the target group")
+    title: str = Field(..., min_length=1, max_length=200, description="Title of the forum")
+    description: str = Field(..., min_length=1, max_length=5000, description="Description of the forum")
     
 class UpdateForumCommentRequest(BaseModel):
-    message: str = Field(..., description="Message of the comment")
+    message: str = Field(..., min_length=1, max_length=5000, description="Message of the comment")
     
 class DeleteForumRequest(BaseModel):
-    id: int = Field(..., description="ID of the forum to delete")
+    id: int = Field(..., gt=0, description="ID of the forum to delete")
 
 class DeleteForumCommentRequest(BaseModel):
-    id: int = Field(..., description="ID of the forum comment to delete")
+    id: int = Field(..., gt=0, description="ID of the forum comment to delete")

@@ -3,9 +3,9 @@ from sqlmodel import SQLModel, Field
 
 class Group(SQLModel, table=True):
     __table_args__ = (
-        Index("ix_created_at", "created_at", mysql_using="BTREE"),
-        Index("ix_enrolled_count", "enrolled_count", mysql_using="BTREE"),
-        Index("ix_total_spots", "total_spots", mysql_using="BTREE"),
+        Index("ix_created_at", "created_at", mysql_using="btree"),
+        Index("ix_enrolled_count", "enrolled_count", mysql_using="btree"),
+        Index("ix_total_spots", "total_spots", mysql_using="btree"),
     )
     
     id: int | None = Field(default=None, primary_key=True)

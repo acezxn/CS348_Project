@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlmodel import Session, select
 from api.auth.schemas.objects_data import User
 from api.auth.security import get_current_user
-from api.forums.schemas.requests_data import CreateForumRequest
+from api.forums.access import require_group_member
 from api.forums.schemas.objects_data import Forum
+from api.forums.schemas.requests_data import CreateForumRequest
 from db.engine import get_session
 from datetime import datetime, timezone
 
@@ -17,13 +18,16 @@ router = APIRouter(
 def create_forum(
     data: CreateForumRequest,
     session: Session = Depends(get_session),
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
+    require_group_member(session, current_user, data.group_id)
+
     forum = Forum(
-        title=data.title,
-        description=data.description,
-        author_user_id=_current_user.id,
-        created_at=datetime.now(timezone.utc).isoformat()
+        group_id=data.group_id,
+        title=data.title.strip(),
+        description=data.description.strip(),
+        author_user_id=current_user.id,
+        created_at=datetime.now(timezone.utc).isoformat(),
     )
     session.add(forum)
     session.commit()

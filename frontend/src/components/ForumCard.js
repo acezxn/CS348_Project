@@ -14,10 +14,23 @@ const formatDate = (value) => {
 
 const getErrorMessage = async (response, fallback) => {
     const data = await response.json().catch(() => ({}));
-    return data.detail || fallback;
+
+    if (typeof data.detail === "string") return data.detail;
+    if (Array.isArray(data.detail)) {
+        return data.detail
+            .map((error) => {
+                const field = Array.isArray(error.loc)
+                    ? error.loc.filter((part) => typeof part === "string").join(".")
+                    : "";
+                return field ? `${field}: ${error.msg}` : error.msg;
+            })
+            .filter(Boolean)
+            .join("; ") || fallback;
+    }
+    return fallback;
 };
 
-export const ForumCard = ({ id: forumId }) => {
+export const ForumCard = ({ id: forumId, groupId: groupId }) => {
     const [expanded, setExpanded] = useState(false);
     const [userToken] = useCookie("user_token", "");
     const [userId, setUserId] = useState(null);
@@ -44,9 +57,10 @@ export const ForumCard = ({ id: forumId }) => {
         setLoading(true);
         setError("");
         try {
+            const requestOptions = userToken ? { headers: { Authorization: `Bearer ${userToken}` } } : undefined;
             const [forumResponse, commentsResponse] = await Promise.all([
-                fetch(`${backendUrl}/api/forums/${forumId}`),
-                fetch(`${backendUrl}/api/forums/${forumId}/comments`),
+                fetch(`${backendUrl}/api/forums/${forumId}`, requestOptions),
+                fetch(`${backendUrl}/api/forums/${forumId}/comments`, requestOptions),
             ]);
 
             if (!forumResponse.ok) {
@@ -69,7 +83,7 @@ export const ForumCard = ({ id: forumId }) => {
         } finally {
             setLoading(false);
         }
-    }, [forumId]);
+    }, [forumId, userToken]);
 
     useEffect(() => {
         fetchForum();
@@ -96,6 +110,7 @@ export const ForumCard = ({ id: forumId }) => {
                     Authorization: `Bearer ${userToken}`,
                 },
                 body: JSON.stringify({
+                    group_id: groupId,
                     title: editedForumTitle,
                     description: editedForumDescription,
                 }),

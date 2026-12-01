@@ -11,7 +11,7 @@ import {
     Textarea,
 } from "@chakra-ui/react";
 
-export const CreateForumModal = ({ open, onOpenChange, userToken, onCreated }) => {
+export const CreateForumModal = ({ open, groupId, onOpenChange, userToken, onCreated }) => {
     const [forumCreating, setForumCreating] = useState(false);
     const [forumTitle, setForumTitle] = useState("");
     const [forumDescription, setForumDescription] = useState("");
@@ -29,13 +29,32 @@ export const CreateForumModal = ({ open, onOpenChange, userToken, onCreated }) =
                     Authorization: `Bearer ${userToken}`,
                 },
                 body: JSON.stringify({
+                    group_id: groupId,
                     title: forumTitle,
                     description: forumDescription,
                 }),
             });
             const data = await response.json();
             if (!response.ok) {
-                setForumError(data.detail || "Failed to create forum");
+                if (typeof data.detail === "string") {
+                    setForumError(data.detail || "Unable to create forum");
+                }
+                else if (Array.isArray(data.detail)) {
+                    setForumError(
+                        data.detail
+                            .map((error) => {
+                                const field = Array.isArray(error.loc)
+                                    ? error.loc.filter((part) => typeof part === "string").join(".")
+                                    : "";
+                                return field ? `${field}: ${error.msg}` : error.msg;
+                            })
+                            .filter(Boolean)
+                            .join("; ") || "Unable to create forum"
+                    );
+                }
+                else {
+                    setForumError("Unable to create forum");
+                }
                 return;
             }
 
