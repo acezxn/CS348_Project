@@ -16,7 +16,13 @@ def close_join_request(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    group = session.get(Group, group_id)
+    # Locks the group row for update to prevent race conditions when modifying enrolled_count
+    group = session.exec(
+        select(Group)
+        .where(Group.id == group_id)
+        .with_for_update()
+    ).first()
+    
     if group is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
     
@@ -27,7 +33,7 @@ def close_join_request(
         select(JoinRequests).where(
             JoinRequests.id == request_id,
             JoinRequests.group_id == group_id,
-        )
+        ).with_for_update()
     ).first()
     if join_request is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Join request not found")

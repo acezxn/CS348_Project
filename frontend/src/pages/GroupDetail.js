@@ -24,6 +24,7 @@ import { useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { CreateForumModal } from "../components/CreateForumModal";
 import { ForumCard } from "../components/ForumCard";
+import { TaskDashboard } from "../components/TaskDashboard";
 
 const getErrorMessage = (data, fallback) => {
     if (typeof data?.detail === "string") return data.detail;
@@ -299,6 +300,7 @@ export const GroupDetail = () => {
                             <Tabs.Root defaultValue="forums">
                                 <Tabs.List>
                                     <Tabs.Trigger value="forums">Forums</Tabs.Trigger>
+                                    <Tabs.Trigger value="tasks">Tasks</Tabs.Trigger>
                                     {group.is_owner && <Tabs.Trigger value="settings">Settings</Tabs.Trigger>}
                                 </Tabs.List>
                                 <Tabs.Content value="forums">
@@ -329,6 +331,21 @@ export const GroupDetail = () => {
                                                     )
                                                 }
                                             </>
+                                        )
+                                    }
+                                </Tabs.Content>
+                                <Tabs.Content value="tasks">
+                                    {
+                                        loading ? (
+                                            <Stack gap="3" paddingY="5">
+                                                <Skeleton height="8" />
+                                                <Skeleton height="20" />
+                                                <Skeleton height="20" />
+                                            </Stack>
+                                        ) : (
+                                            <Stack gap="5" paddingY="5">
+                                                <TaskDashboard groupId={group.id} />
+                                            </Stack>
                                         )
                                     }
                                 </Tabs.Content>

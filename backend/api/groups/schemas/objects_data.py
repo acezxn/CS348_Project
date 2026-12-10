@@ -20,6 +20,13 @@ class Group(SQLModel, table=True):
     accepting_joins: bool = Field(default=True)
 
 class JoinRequests(SQLModel, table=True):
+    __table_args__ = (
+        UniqueConstraint(
+            "group_id",
+            "user_id",
+            name="uq_group_user"
+        )
+    )
     id: int | None = Field(default=None, primary_key=True)
     group_id: int = Field(foreign_key="group.id")
     user_id: int = Field(foreign_key="user.id")
