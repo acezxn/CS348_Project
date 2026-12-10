@@ -24,6 +24,7 @@ class Assignment(SQLModel, table=True):
 class Task(SQLModel, table=True):
     __table_args__ = (
         Index("ix_group_title", "group_id", "title", unique=True),
+        Index("ix_task_group_started_at", "group_id", "started_at"),
     )
     
     id: int | None = Field(default=None, primary_key=True)

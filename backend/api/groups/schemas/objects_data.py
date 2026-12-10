@@ -21,22 +21,30 @@ class Group(SQLModel, table=True):
 
 class JoinRequests(SQLModel, table=True):
     __table_args__ = (
-        UniqueConstraint(
+        Index(
+            "ix_group_user",
             "group_id",
             "user_id",
-            name="uq_group_user"
-        )
+            unique=True
+        ),
     )
     id: int | None = Field(default=None, primary_key=True)
     group_id: int = Field(foreign_key="group.id")
     user_id: int = Field(foreign_key="user.id")
 
 class GroupMembership(SQLModel, table=True):
-    __table_args__ = (UniqueConstraint("group_id", "user_id"),)
+    __table_args__ = (
+        Index(
+            "ix_group_user",
+            "group_id",
+            "user_id",
+            unique=True
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
-    group_id: int = Field(foreign_key="group.id", index=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
+    group_id: int = Field(foreign_key="group.id")
+    user_id: int = Field(foreign_key="user.id")
     
 class GroupCategory(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("group_id", "tag_id"),)
